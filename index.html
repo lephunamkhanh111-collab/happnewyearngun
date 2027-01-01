@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Hái lộc đầu năm</title>
+<meta name="claude:search" content="Trang Tết tương tác có hai bao lì xì đỏ bấm để mở, pháo hoa và hoa mai rơi. Có đếm số lần mở và lịch sử mở. Trò lì xì may mắn.">
+<link href="https://fonts.googleapis.com/css2?family=Lobster&family=Be+Vietnam+Pro:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#1d1440;--ink:#fff3d6;--red:#d7141f;--gold:#ffc933;--card:#fff6e0;--cardink:#5a0b10;color-scheme:dark;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:"Be Vietnam Pro",sans-serif;text-align:center;overflow-x:hidden}
+main{max-width:620px;margin:auto;padding:64px 16px 40px;position:relative;z-index:1}
+h1{font:400 clamp(2.4rem,11vw,4rem)/1.35 "Lobster",cursive;color:var(--gold);margin:12px 0}
+.den{position:absolute;top:0;font-size:52px;transform-origin:top;animation:lac 3s ease-in-out infinite alternate}
+@keyframes lac{from{transform:rotate(-9deg)}to{transform:rotate(9deg)}}
+input{font:inherit;padding:10px 14px;border-radius:8px;border:2px solid var(--gold);background:var(--card);color:var(--cardink);max-width:100%}
+.hang{display:flex;justify-content:center;gap:24px;margin:32px 0}
+.lixi{width:42%;max-width:180px;aspect-ratio:2/3;border:3px solid var(--gold);border-radius:12px;background:var(--red);color:var(--gold);cursor:pointer;position:relative;overflow:hidden;font:400 1.5rem "Lobster",cursive;box-shadow:0 12px 30px #0008;animation:nhun 2s ease-in-out infinite alternate}
+.lixi:nth-child(2){animation-delay:-1s}
+.lixi::before{content:"";position:absolute;left:-10%;top:-18%;width:120%;height:44%;background:#b50d17;border-bottom:3px solid var(--gold);border-radius:0 0 50% 50%}
+.lixi b{display:block;font-size:3.5rem;margin:20% auto 4px}
+@keyframes nhun{to{translate:0 -10px;rotate:2deg}}
+:focus-visible{outline:3px solid #fff;outline-offset:3px}
+.phu{position:fixed;inset:0;background:#000a;display:none;align-items:center;justify-content:center;padding:20px;z-index:5}
+.phu.on{display:flex}
+.the{background:var(--card);color:var(--cardink);border:4px solid var(--gold);border-radius:16px;padding:24px;width:100%;max-width:360px;max-height:80%;overflow:auto;animation:bung .5s cubic-bezier(.2,1.6,.4,1)}
+@keyframes bung{from{scale:.2;rotate:-12deg}}
+.the h2{font:400 2rem/1.4 "Lobster",cursive;margin:8px 0;color:var(--red)}
+.nut{font:700 1rem "Be Vietnam Pro",sans-serif;background:var(--red);color:#fff;border:0;border-radius:8px;padding:10px 22px;cursor:pointer;margin-top:12px}
+#hoa{width:64px;height:64px;border:0;background:none;cursor:pointer;margin-top:28px;padding:0}
+li{text-align:left;padding:6px 0;border-bottom:1px solid #0002;overflow-wrap:anywhere}
+ol{padding-left:24px}
+canvas{position:fixed;inset:0;pointer-events:none;z-index:6}
+small{display:block;opacity:.8;margin-top:12px}
+@media (prefers-reduced-motion:reduce){*{animation:none!important}}
+</style>
+</head>
+<body>
+<span class="den" style="left:5%">🏮</span><span class="den" style="right:5%;animation-delay:-1.5s">🏮</span>
+<main>
+<h1>Chúc Mừng Năm Mới</h1>
+<p>Chọn một bao lì xì để hái lộc đầu năm 🌼</p>
+<div class="hang">
+<button class="lixi" data-n="1"><b>福</b>Lì xì 1</button>
+<button class="lixi" data-n="2"><b>祿</b>Lì xì 2</button>
+</div>
+<p>Bạn đã mở: <strong id="dem">0</strong> lần</p>
+<button id="hoa" aria-label="Xem lịch sử mở">
+<svg viewBox="-32 -32 64 64"><g fill="#ffc933"><circle cy="-18" r="13"/><circle cx="17" cy="-6" r="13"/><circle cx="11" cy="15" r="13"/><circle cx="-11" cy="15" r="13"/><circle cx="-17" cy="-6" r="13"/></g><rect x="-9" y="-9" width="18" height="18" rx="3" fill="#d7141f"/></svg>
+</button>
+</main>
+<div class="phu" id="qua"><div class="the" role="dialog" aria-modal="true"><div id="noidung" aria-live="polite"></div><button class="nut dong">Đóng</button></div></div>
+<div class="phu" id="su"><div class="the" role="dialog" aria-modal="true">
+<h2>Lịch sử mở</h2>
+<div id="khoa"><input id="ma" type="password" inputmode="numeric" placeholder="Nhập mã" aria-label="Mã xem lịch sử"><br><button class="nut" id="ok">Mở khóa</button><p id="loi"></p></div>
+<div id="ds" hidden><p id="trangthai"></p><ol id="list"></ol></div>
+<button class="nut dong">Đóng</button>
+</div></div>
+<canvas id="c"></canvas>
+<script>
+const $=id=>document.getElementById(id);
+let db=null,rows=[],mine=[],dem=0,tt="Đang tải lịch sử chung…";
+try{dem=+localStorage.getItem("dem")||0}catch(e){}
+$("dem").textContent=dem;
+function ve(){
+  const ds=db&&rows.length?rows:mine;
+  $("list").replaceChildren(...ds.map(r=>{const li=document.createElement("li");li.textContent=`Có người mở lì xì ${r.n} lúc ${new Date(r.t).toLocaleString("vi-VN")}`;return li}));
+  $("trangthai").textContent=tt||(ds.length?"":"Chưa có ai mở.");
+}
+(async()=>{
+  try{db=window.claude?await claude.use("db"):null}catch(e){}
+  if(!db){tt="Không tải được lịch sử chung, chỉ hiện lượt mở trong phiên này.";ve();return}
+  db.collection("opens").orderBy("t","desc").limit(200).onSnapshot(s=>{
+    rows=s.docs.map(d=>d.data());tt="";
+ve();
+  },()=>{db=null;tt="Không tải được lịch sử chung.";ve()});
+})();
+const art={1:`<h2>Có cái nịt!</h2><svg viewBox="0 0 200 120" width="100%" role="img" aria-label="Một sợi dây thun"><path d="M30 62C28 20 92 34 112 38S184 30 170 74 98 82 78 92 32 100 30 62Z" fill="none" stroke="#c8862b" stroke-width="9"/></svg><p>Lộc năm nay: 1 sợi dây thun 😆</p>`,
+2:`<h2>Chúc Ngun may mắn lần sau</h2><p style="font-size:3rem;margin:8px">🍀🌸</p>`};
+document.querySelectorAll(".lixi").forEach(b=>b.onclick=async()=>{
+  const n=+b.dataset.n;
+  $("noidung").innerHTML=art[n];$("qua").classList.add("on");
+  $("dem").textContent=++dem;
+  try{localStorage.setItem("dem",dem)}catch(e){}
+  phao();
+  const r={n,t:Date.now()};
+  mine.unshift(r);ve();
+  if(db)try{await db.doc("opens/"+r.t+"-"+Math.random().toString(36).slice(2,7)).set(r)}catch(e){tt="Lượt mở của bạn không được lưu vào lịch sử chung.";ve()}
+});
+document.querySelectorAll(".dong").forEach(b=>b.onclick=()=>{b.closest(".phu").classList.remove("on");$("khoa").hidden=false;$("ds").hidden=true;$("ma").value="";$("loi").textContent=""});
+$("hoa").onclick=()=>{$("su").classList.add("on");$("ma").focus()};
+function mokhoa(){if($("ma").value==="123"){$("khoa").hidden=true;$("ds").hidden=false;ve()}else $("loi").textContent="Sai mã, thử lại nha."}
+$("ok").onclick=mokhoa;$("ma").onkeydown=e=>{if(e.key==="Enter")mokhoa()};
+const cv=$("c"),x=cv.getContext("2d"),calm=matchMedia("(prefers-reduced-motion:reduce)").matches;
+let p=[];
+const size=()=>{cv.width=innerWidth;cv.height=innerHeight};size();onresize=size;
+const hoaroi=Array.from({length:26},()=>({x:Math.random(),y:Math.random(),v:.6+Math.random(),s:12+Math.random()*10}));
+function phao(){if(calm)return;for(let k=0;k<3;k++){const a=cv.width*(.2+.3*k),b=cv.height*(.15+Math.random()*.25),h=Math.random()*360;for(let i=0;i<50;i++){const g=Math.random()*6.28,v=1+Math.random()*5;p.push({x:a,y:b,dx:Math.cos(g)*v,dy:Math.sin(g)*v,l:70,h})}}}
+(function loop(){
+  x.clearRect(0,0,cv.width,cv.height);
+  if(!calm)for(const f of hoaroi){f.y=(f.y+f.v/900)%1;x.font=f.s+"px serif";x.fillText(f.s>17?"🌸":"🌼",f.x*cv.width+Math.sin(f.y*20)*18,f.y*cv.height)}
+  p=p.filter(q=>q.l-->0);
+  for(const q of p){q.x+=q.dx;q.y+=q.dy;q.dy+=.06;x.fillStyle=`hsla(${q.h},100%,65%,${q.l/70})`;x.fillRect(q.x,q.y,4,4)}
+  requestAnimationFrame(loop);
+})();
+</script>
+</body>
+</html>
